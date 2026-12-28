@@ -2,42 +2,48 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"log"
 	"lol-wikipedia/wiki"
 	"os"
+	"strings"
 )
 
 func main() {
-	client := wiki.New("en")
-	ctx := context.Background()
+	lang := flag.String("lang", "en", "Wikipedia language code")
+	format := flag.String("format", "text", "output format: text or json")
+	skipTail := flag.Bool("skip-tail", false, "omit tail sections (See also, References, External links, ...)")
+	sectionsArg := flag.String("sections", "", "comma-separated section slugs to include (e.g. lead,history)")
+	flag.Parse()
 
 	title := "Whistling"
-	if len(os.Args) > 1 {
-		title = os.Args[1]
+	if flag.NArg() > 0 {
+		title = flag.Arg(0)
 	}
 
-	raw, err := client.Fetch(ctx, title)
+	client := wiki.New(*lang)
+	raw, err := client.Fetch(context.Background(), title)
 	if err != nil {
 		log.Fatalf("fetch: %v", err)
 	}
 
-	sections := wiki.Parse(raw)
-
-	fmt.Printf("title: %s\n", title)
-	fmt.Printf("raw size: %d bytes\n", len(raw))
-	fmt.Printf("sections: %d\n\n", len(sections))
-
-	for i, s := range sections {
-		if i > 15 {
-			fmt.Printf("... (%d more)\n", len(sections)-15)
-			break
-		}
-		fmt.Printf("[%2d] level=%d title=%-30q body=%d bytes\n",
-			i, s.Level, s.Title, len(s.Raw))
+	article := wiki.FinalizeArticle(title, wiki.Parse(raw))
+	if *sectionsArg != "" {
+		article = article.SelectSections(strings.Split(*sectionsArg, ",")...)
 	}
 
-	if history := wiki.FindSection(sections, "History"); history != nil {
-		fmt.Printf("\n--- History (first 200 chars of Raw) ---\n%.200s...\n", history.Raw)
+	switch *format {
+	case "json":
+		out, err := article.ToJSON()
+		if err != nil {
+			log.Fatalf("json: %v", err)
+		}
+		fmt.Println(string(out))
+	case "text":
+		fmt.Println(article.PlainText(*skipTail))
+	default:
+		fmt.Fprintf(os.Stderr, "unknown format %q (expected text or json)\n", *format)
+		os.Exit(2)
 	}
 }

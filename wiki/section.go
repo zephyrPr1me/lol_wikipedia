@@ -3,50 +3,53 @@ package wiki
 import "strings"
 
 type Section struct {
-	Title string
-	Level int
-	Raw   string
+	Index int    `json:"index"`
+	Level int    `json:"level"`
+	Title string `json:"title"`
+	Slug  string `json:"slug"`
+	Raw   string `json:"raw"`
+	Text  string `json:"text"`
 }
 
-
-func (s *Section) Text() string {
-	return s.Raw
-}
-
-
-func Parse(wikitext string) []*Section {
+func Parse(wikitext string) []Section {
 	lines := strings.Split(wikitext, "\n")
-	sections := []*Section{{Title: "", Level: 0}}
+	sections := []Section{{Title: "", Level: 0}}
 	var buf []string
 
 	flush := func() {
-		sections[len(sections)-1].Raw = strings.Join(buf, "\n")
+		s := &sections[len(sections)-1]
+		s.Raw = strings.Join(buf, "\n")
 		buf = buf[:0]
 	}
 
 	for _, line := range lines {
 		if title, level, ok := parseHeading(line); ok {
 			flush()
-			sections = append(sections, &Section{Title: title, Level: level})
+			sections = append(sections, Section{Title: title, Level: level})
 			continue
 		}
 		buf = append(buf, line)
 	}
 	flush()
 
+	for i := range sections {
+		s := &sections[i]
+		s.Index = i
+		s.Slug = makeSlug(s.Title)
+		s.Text = CleanWikitext(s.Raw)
+	}
+
 	return sections
 }
 
-
-func FindSection(sections []*Section, title string) *Section {
-	for _, s := range sections {
-		if strings.EqualFold(s.Title, title) {
-			return s
+func FindSection(sections []Section, title string) *Section {
+	for i := range sections {
+		if strings.EqualFold(sections[i].Title, title) {
+			return &sections[i]
 		}
 	}
 	return nil
 }
-
 
 func parseHeading(line string) (title string, level int, ok bool) {
 	line = strings.TrimRight(line, " \t\r")
