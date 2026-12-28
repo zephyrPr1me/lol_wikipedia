@@ -1,0 +1,9 @@
+.idea/
+.vscode/
+
+*.test
+*.out
+coverage.*
+lol-wikipedia
+
+.DS_Store
