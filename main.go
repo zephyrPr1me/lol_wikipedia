@@ -4,8 +4,8 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"github.com/zephyrPr1me/lol_wikipedia/wiki"
 	"log"
-	"lol-wikipedia/wiki"
 	"os"
 	"strings"
 )
