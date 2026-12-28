@@ -45,8 +45,6 @@ type apiResp struct {
 	Error *apiError `json:"error"`
 }
 
-// Fetch возвращает сырой викитекст страницы.
-// Follows redirects (redirects=1). Возвращает ошибку, если страница не найдена.
 func (c *Client) Fetch(ctx context.Context, title string) (string, error) {
 	endpoint := fmt.Sprintf("https://%s.wikipedia.org/w/api.php", c.Lang)
 

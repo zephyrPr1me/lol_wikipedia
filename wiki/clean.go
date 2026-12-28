@@ -23,22 +23,17 @@ func CleanWikitext(src string) string {
 	s = reRefBlock.ReplaceAllString(s, "")
 	s = reRefSelf.ReplaceAllString(s, "")
 
-	// Снимаем шаблоны {{...}} с учётом вложенности
 	s = stripBalancedTemplates(s)
 
-	// Обрабатываем [[...]] (файлы удаляем, ссылки разворачиваем)
 	s = replaceWikiLinks(s)
 
-	// Внешние ссылки [url текст] -> текст
 	s = reExternalURL.ReplaceAllString(s, "$1")
 	s = reBareURL.ReplaceAllString(s, "")
 
-	// Оставшиеся теги, кавычки оформления и HTML-сущности (&nbsp;, &ndash; и т.д.)
 	s = reHTMLTag.ReplaceAllString(s, "")
 	s = reBoldItalic.ReplaceAllString(s, "")
 	s = html.UnescapeString(s)
 
-	// Нормализация пробелов и переносов
 	lines := strings.Split(s, "\n")
 	for i, line := range lines {
 		line = reMultiSpace.ReplaceAllString(line, " ")
@@ -127,7 +122,6 @@ func findWikiLinkEnd(s string, start int) int {
 
 func resolveWikiLink(inner string) string {
 	lower := strings.ToLower(inner)
-	// Файлы, категории и интервики-префиксы вырезаем
 	for _, prefix := range []string{"file:", "image:", "category:", "файл:", "изображение:", "категория:"} {
 		if strings.HasPrefix(lower, prefix) {
 			return ""
